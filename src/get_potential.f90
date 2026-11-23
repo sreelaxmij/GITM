@@ -8,7 +8,7 @@ subroutine init_get_potential
   use ModInputs
   use ModIE
   use ModErrors
-  use ModElectrodynamics, only: IEModel_
+  use ModElectrodynamics, only: IEModel_, UseEwFac
 
   implicit none
 
@@ -26,6 +26,9 @@ subroutine init_get_potential
 
   ! Most likely do not need to change, use the default.
   call IEModel_%model_dir("extIE/")
+
+  ! FACs from EW-FAC instead of Weimer05:
+  call IEModel_%ewfac(UseEwFac)
 
   ! If we are using AMIE files, set north and south files:
   call IEModel_%filename_north(cAMIEFileNorth)
@@ -714,6 +717,16 @@ subroutine set_ie_indices(IEModel_, TimeIn)
     if (iError /= 0 .or. .not. isOk) then
       call set_error("IMF values could not be set!")
       return
+    endif
+
+    ! EW-FAC (FACs with the Weimer05 potential) also needs the daily F10.7:
+    if (IEModel_%useEwFac) then
+      call get_f107(TimeIn, val, iError)
+      if (iError /= 0) then
+        call set_error("F10.7 could not be set (needed by EW-FAC)!")
+        return
+      endif
+      call IEModel_%f107(val)
     endif
   endif
 
